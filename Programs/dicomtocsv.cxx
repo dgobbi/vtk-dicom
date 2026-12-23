@@ -87,6 +87,7 @@ void dicomtocsv_usage(FILE *file, const char *cp)
     "  --force-charset <cs> Force override of SpecificCharacterSet with <cs>.\n"
     "  --images-only     Only list files that have PixelData or equivalent.\n"
     "  --noheader        Do not print the csv header.\n"
+    "  --bom             Start the output with a utf-8 byte order mark.\n"
     "  --study           Print one row for each study.\n"
     "  --series          Print one row for each series (default).\n"
     "  --image           Print one row for each image.\n"
@@ -120,7 +121,11 @@ void dicomtocsv_help(FILE *file, const char *cp)
     "will be the value used for the search.\n"
     "\n"
     "If no attributes are specified with either \"-k\" or \"-q\", then a\n"
-    "default set of query attributes will be used.\n\n");
+    "default set of query attributes will be used.\n"
+    "\n"
+    "The output is always utf-8.  Excel will only recognize this if the file\n"
+    "starts with a byte order mark, which can be added with \"--bom\".  This\n"
+    "is off by default because it can confuse other software.\n\n");
 }
 
 // remove path portion of filename
@@ -899,6 +904,7 @@ int MAINMACRO(int argc, char *argv[])
   bool forceCharset = false;
   bool imagesOnly = false;
   bool noHeader = false;
+  bool writeBOM = false;
   bool silent = false;
   int level = 3; // default to series level
 
@@ -1082,6 +1088,10 @@ int MAINMACRO(int argc, char *argv[])
     {
       noHeader = true;
     }
+    else if (strcmp(arg, "--bom") == 0)
+    {
+      writeBOM = true;
+    }
     else if (strcmp(arg, "--silent") == 0)
     {
       silent = true;
@@ -1157,6 +1167,12 @@ int MAINMACRO(int argc, char *argv[])
   if (qtlist.size() == 0)
   {
     dicomtocsv_default(level, &query, &qtlist);
+  }
+
+  // Write the utf-8 byte order mark
+  if (writeBOM)
+  {
+    fputs("\xef\xbb\xbf", fp);
   }
 
   // Write the header
